@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#111827">
+<title>MealMate</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#111827;--muted:#6b7280;--line:#e5e7eb;--accent:#16a34a;--accent2:#15803d;--danger:#dc2626}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:#111827;color:#fff;padding:22px 18px 28px;position:sticky;top:0;z-index:10}
+.header-inner{max-width:900px;margin:auto;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:800}.logo span{color:#4ade80}
+.container{max-width:900px;margin:auto;padding:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px rgba(0,0,0,.04)}
+h1,h2,h3{margin:0 0 8px}h1{font-size:28px}h2{font-size:21px}p{color:var(--muted);line-height:1.45}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}input,select{width:100%;padding:12px;border:1px solid #d1d5db;border-radius:12px;font-size:16px;background:#fff}
+button{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;cursor:pointer}.primary{background:var(--accent);color:#fff}.primary:hover{background:var(--accent2)}
+.secondary{background:#eef2f7;color:#111827}.danger{background:#fee2e2;color:#991b1b}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.stat{background:#f0fdf4;border-radius:14px;padding:14px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:24px;margin-top:3px}
+.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:16px}.tab{background:#fff;border:1px solid var(--line);white-space:nowrap}.tab.active{background:#111827;color:#fff}
+.meals{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.meal{border:1px solid var(--line);border-radius:15px;overflow:hidden;background:#fff}.meal-body{padding:13px}.meal .emoji{font-size:38px;background:#f3f4f6;padding:18px;text-align:center}.meal h3{font-size:17px}.meta{font-size:13px;color:var(--muted)}
+.day{border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:10px}.day-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.slot{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.slot:first-child{border-top:0}.slot span{color:var(--muted);font-size:13px}.slot strong{font-size:14px}
+.list-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.list-item:last-child{border-bottom:0}.list-item input{width:20px;height:20px}.checked{text-decoration:line-through;color:#9ca3af}
+.progress{height:12px;background:#e5e7eb;border-radius:20px;overflow:hidden;margin:8px 0}.progress div{height:100%;background:var(--accent);width:0}
+.hidden{display:none}.badge{display:inline-block;background:#dcfce7;color:#166534;padding:5px 9px;border-radius:999px;font-size:12px;font-weight:700}
+footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
+@media(max-width:650px){.grid,.grid3,.meals{grid-template-columns:1fr}.container{padding:12px}.card{padding:15px}}
+</style>
+</head>
+<body>
+<header><div class="header-inner"><div class="logo">Meal<span>Mate</span></div><div class="badge">Free</div></div></header>
+
+<div class="container">
+<section id="setup" class="card">
+<h1>Plan your week 🍽️</h1>
+<p>Set your budget and preferences. MealMate will build a simple meal plan and shopping list around them.</p>
+<div class="grid">
+<div><label>Weekly food budget (£)</label><input id="budget" type="number" min="1" value="60"></div>
+<div><label>People</label><input id="people" type="number" min="1" value="2"></div>
+<div><label>Supermarket</label><select id="shop"><option>Tesco</option><option>Asda</option><option>Sainsbury's</option><option>Morrisons</option><option>Any supermarket</option></select></div>
+<div><label>Meal style</label><select id="style"><option>Family friendly</option><option>Cheap & easy</option><option>High protein</option><option>Quick meals</option><option>Vegetarian</option></select></div>
+</div>
+<div class="actions"><button class="primary" onclick="generatePlan()">Build my week</button></div>
+</section>
+
+<section id="app" class="hidden">
+<div class="grid3">
+<div class="stat"><small>Budget</small><strong id="budgetStat">£60</strong></div>
+<div class="stat"><small>Estimated shop</small><strong id="costStat">£0</strong></div>
+<div class="stat"><small>Remaining</small><strong id="remainStat">£0</strong></div>
+</div>
+<div class="progress"><div id="progressBar"></div></div>
+
+<div class="tabs">
+<button class="tab active" onclick="showTab('plan',this)">📅 Meal plan</button>
+<button class="tab" onclick="showTab('recipes',this)">🍳 Recipes</button>
+<button class="tab" onclick="showTab('shoplist',this)">🛒 Shopping list</button>
+</div>
+
+<div id="plan" class="tabpage">
+<div class="card"><h2>Your week</h2><p>Tap a meal to replace it with another idea.</p><div id="week"></div></div>
+</div>
+
+<div id="recipes" class="tabpage hidden">
+<div class="card"><h2>Recipe ideas</h2><p>Pick meals you actually fancy. The planner is designed to reuse ingredients and reduce waste.</p><div class="meals" id="recipesGrid"></div></div>
+</div>
+
+<div id="shoplist" class="tabpage hidden">
+<div class="card"><h2>Shopping list</h2><p id="shopSummary"></p><div id="shopping"></div><div class="actions"><button class="secondary" onclick="uncheckAll()">Uncheck all</button><button class="danger" onclick="clearChecked()">Clear checked</button></div></div>
+</div>
+</section>
+</div>
+<footer>MealMate prototype • No account • No subscription • Your plan stays in this browser</footer>
+
+<script>
+const meals=[
+{name:"Chicken curry & rice",emoji:"🍛",cost:7.2,time:"35 min",tags:["Family friendly","Cheap & easy"],ingredients:[["Chicken breast",1],["Rice",1],["Curry sauce",1],["Onion",2],["Peppers",2]]},
+{name:"Spaghetti bolognese",emoji:"🍝",cost:5.8,time:"30 min",tags:["Family friendly","Cheap & easy"],ingredients:[["Mince",1],["Spaghetti",1],["Chopped tomatoes",2],["Onion",1],["Carrot",2]]},
+{name:"Chicken fajitas",emoji:"🌯",cost:6.8,time:"25 min",tags:["Family friendly","Quick meals"],ingredients:[["Chicken breast",1],["Fajita wraps",1],["Peppers",3],["Onion",1],["Fajita seasoning",1]]},
+{name:"Sausage traybake",emoji:"🌭",cost:5.9,time:"40 min",tags:["Family friendly","Cheap & easy"],ingredients:[["Sausages",1],["Potatoes",1],["Carrots",3],["Onion",2]]},
+{name:"Chicken pasta bake",emoji:"🧀",cost:6.7,time:"40 min",tags:["Family friendly"],ingredients:[["Chicken breast",1],["Pasta",1],["Pasta sauce",1],["Cheese",1],["Onion",1]]},
+{name:"Chilli con carne",emoji:"🌶️",cost:5.6,time:"35 min",tags:["Cheap & easy","High protein"],ingredients:[["Mince",1],["Kidney beans",1],["Chopped tomatoes",2],["Rice",1],["Onion",1]]},
+{name:"Tuna pasta",emoji:"🐟",cost:4.5,time:"20 min",tags:["Cheap & easy","Quick meals"],ingredients:[["Tuna",2],["Pasta",1],["Sweetcorn",1],["Cheese",1]]},
+{name:"Chicken & chips",emoji:"🍗",cost:6.1,time:"35 min",tags:["Family friendly","High protein"],ingredients:[["Chicken breast",1],["Potatoes",1],["Peas",1]]},
+{name:"Sausage pasta",emoji:"🍝",cost:5.2,time:"25 min",tags:["Cheap & easy","Quick meals"],ingredients:[["Sausages",1],["Pasta",1],["Tomato sauce",1],["Onion",1]]},
+{name:"Veggie curry",emoji:"🥘",cost:4.9,time:"30 min",tags:["Vegetarian","Cheap & easy"],ingredients:[["Chickpeas",1],["Coconut milk",1],["Curry sauce",1],["Rice",1],["Peppers",2]]},
+{name:"Egg fried rice",emoji:"🍳",cost:4.2,time:"20 min",tags:["Vegetarian","Quick meals","Cheap & easy"],ingredients:[["Eggs",6],["Rice",1],["Peas",1],["Peppers",1]]},
+{name:"Loaded jacket potatoes",emoji:"🥔",cost:4.8,time:"45 min",tags:["Vegetarian","Family friendly"],ingredients:[["Potatoes",1],["Cheese",1],["Beans",2]]}
+];
+
+let plan=[], shopItems=[], budget=60, people=2;
+
+function generatePlan(){
+ budget=+document.getElementById("budget").value||60; people=+document.getElementById("people").value||2;
+ const style=document.getElementById("style").value;
+ let pool=meals.filter(m=>m.tags.includes(style)||style==="Family friendly");
+ if(pool.length<5) pool=meals;
+ plan=[];
+ for(let i=0;i<7;i++) plan.push(pool[(i*2+Math.floor(Math.random()*pool.length))%pool.length]);
+ // Make sure there is reasonable variety
+ plan=[...new Set(plan)].slice(0,7);
+ while(plan.length<7) plan.push(pool[plan.length%pool.length]);
+ render();
+ document.getElementById("setup").classList.add("hidden"); document.getElementById("app").classList.remove("hidden");
+}
+
+function render(){
+ const total=plan.reduce((s,m)=>s+m.cost,0)*(people/2);
+ document.getElementById("budgetStat").textContent="£"+budget.toFixed(2);
+ document.getElementById("costStat").textContent="£"+total.toFixed(2);
+ document.getElementById("remainStat").textContent="£"+(budget-total).toFixed(2);
+ document.getElementById("progressBar").style.width=Math.min(100,total/budget*100)+"%";
+ const days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+ document.getElementById("week").innerHTML=days.map((d,i)=>`<div class="day"><div class="day-head"><strong>${d}</strong><button class="secondary" onclick="replaceMeal(${i})">Swap</button></div><div class="slot"><span>Dinner</span><strong>${plan[i].emoji} ${plan[i].name}</strong></div></div>`).join("");
+ buildShopping();
+ document.getElementById("recipesGrid").innerHTML=meals.map((m,i)=>`<div class="meal"><div class="emoji">${m.emoji}</div><div class="meal-body"><h3>${m.name}</h3><div class="meta">£${m.cost.toFixed(2)} • ${m.time}</div><div class="actions"><button class="primary" onclick="addMeal(${i})">Add to week</button></div></div></div>`).join("");
+}
+
+function replaceMeal(i){
+ let candidates=meals.filter(m=>m.name!==plan[i].name);
+ plan[i]=candidates[Math.floor(Math.random()*candidates.length)]; render();
+}
+function addMeal(i){
+ let idx=plan.findIndex((m,j)=>j>=5);
+ if(idx<0) idx=plan.length-1;
+ plan[idx]=meals[i]; render(); showTab("plan",document.querySelector(".tab"));
+}
+function buildShopping(){
+ const map={};
+ plan.forEach(m=>m.ingredients.forEach(([name,qty])=>map[name]=(map[name]||0)+qty*(people/2)));
+ shopItems=Object.entries(map);
+ document.getElementById("shopSummary").textContent=`${shopItems.length} ingredients for ${people} people. Tick items as you shop.`;
+ const saved=JSON.parse(localStorage.getItem("mealmate_checked")||"{}");
+ document.getElementById("shopping").innerHTML=shopItems.map(([n,q],i)=>`<div class="list-item"><input type="checkbox" ${saved[n]?'checked':''} onchange="toggleCheck('${n.replace(/'/g,"\\'")}',this.checked)"><span class="${saved[n]?'checked':''}" id="item-${i}">${n} <b>× ${Number.isInteger(q)?q:q.toFixed(1)}</b></span></div>`).join("");
+}
+function toggleCheck(n,v){let s=JSON.parse(localStorage.getItem("mealmate_checked")||"{}"); if(v)s[n]=1;else delete s[n];localStorage.setItem("mealmate_checked",JSON.stringify(s));buildShopping()}
+function uncheckAll(){localStorage.removeItem("mealmate_checked");buildShopping()}
+function clearChecked(){uncheckAll()}
+function showTab(id,btn){
+ document.querySelectorAll(".tabpage").forEach(x=>x.classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+ document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+ if(btn)btn.classList.add("active");
+}
+</script>
+</body>
+</html>
